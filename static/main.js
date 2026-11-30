@@ -287,15 +287,21 @@ function planColour(id) {
 function buildPlanLabel(plan) {
     let label = plan.baseName || plan.name;
     if (plan.pathFeature) {
-        const km = pathLengthKm(plan.pathFeature.geometry.coordinates);
-        label += ` — ${km.toFixed(2)} km`;
+        try {
+            const km = pathLengthKm(plan.pathFeature.geometry.coordinates);
+            label += ` — ${km.toFixed(2)} km`;
+        } catch (_) {}
     }
     if (plan.extentLayer) {
-        const ring = plan.extentLayer.getLatLngs()[0];
-        const polyRing = ring.map(pt => [pt.lng, pt.lat]);
-        if (polyRing[0][0] !== polyRing[polyRing.length-1][0] || polyRing[0][1] !== polyRing[polyRing.length-1][1]) polyRing.push(polyRing[0]);
-        const areaM2 = turf.area(turf.polygon([polyRing]));
-        label += ` · ${(areaM2 / 4046.856).toFixed(1)} ac`;
+        try {
+            const ring = plan.extentLayer.getLatLngs()[0];
+            if (ring && ring.length >= 3) {
+                const polyRing = ring.map(pt => [pt.lng, pt.lat]);
+                if (polyRing[0][0] !== polyRing[polyRing.length-1][0] || polyRing[0][1] !== polyRing[polyRing.length-1][1]) polyRing.push(polyRing[0]);
+                const areaM2 = turf.area(turf.polygon([polyRing]));
+                label += ` · ${(areaM2 / 4046.856).toFixed(1)} ac`;
+            }
+        } catch (_) {}
     }
     return label;
 }
@@ -309,13 +315,15 @@ function refreshSelect() {
         sel.disabled = true;
         return;
     }
+    const frag = document.createDocumentFragment();
     plans.forEach(p => {
-        p.name = buildPlanLabel(p);
+        try { p.name = buildPlanLabel(p); } catch (_) {}
         const opt = document.createElement("option");
         opt.value = p.id;
         opt.textContent = p.name;
-        sel.appendChild(opt);
+        frag.appendChild(opt);
     });
+    sel.appendChild(frag);
     sel.disabled = false;
     if (activePlanId !== null) sel.value = activePlanId;
 }
