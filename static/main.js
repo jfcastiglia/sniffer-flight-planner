@@ -496,6 +496,7 @@ function regeneratePath(plan) {
     }
 
     updateInfoPanel(plan);
+    refreshSelect();
     saveState();
 }
 
