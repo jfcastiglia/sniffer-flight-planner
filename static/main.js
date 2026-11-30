@@ -284,6 +284,22 @@ function planColour(id) {
     return PLAN_COLOURS[(id - 1) % PLAN_COLOURS.length];
 }
 
+function buildPlanLabel(plan) {
+    let label = plan.baseName || plan.name;
+    if (plan.pathFeature) {
+        const km = pathLengthKm(plan.pathFeature.geometry.coordinates);
+        label += ` — ${km.toFixed(2)} km`;
+    }
+    if (plan.extentLayer) {
+        const ring = plan.extentLayer.getLatLngs()[0];
+        const polyRing = ring.map(pt => [pt.lng, pt.lat]);
+        if (polyRing[0][0] !== polyRing[polyRing.length-1][0] || polyRing[0][1] !== polyRing[polyRing.length-1][1]) polyRing.push(polyRing[0]);
+        const areaM2 = turf.area(turf.polygon([polyRing]));
+        label += ` · ${(areaM2 / 4046.856).toFixed(1)} ac`;
+    }
+    return label;
+}
+
 function refreshSelect() {
     const sel = document.getElementById("planSelect");
     if (!sel) return;
@@ -294,22 +310,10 @@ function refreshSelect() {
         return;
     }
     plans.forEach(p => {
+        p.name = buildPlanLabel(p);
         const opt = document.createElement("option");
         opt.value = p.id;
-        let label = p.name;
-        if (p.pathFeature) {
-            const km = pathLengthKm(p.pathFeature.geometry.coordinates);
-            label += ` — ${km.toFixed(2)} km`;
-        }
-        if (p.extentLayer) {
-            const ring = p.extentLayer.getLatLngs()[0];
-            const polyRing = ring.map(pt => [pt.lng, pt.lat]);
-            if (polyRing[0][0] !== polyRing[polyRing.length-1][0] || polyRing[0][1] !== polyRing[polyRing.length-1][1]) polyRing.push(polyRing[0]);
-            const areaM2 = turf.area(turf.polygon([polyRing]));
-            const acres = areaM2 / 4046.856;
-            label += ` · ${acres.toFixed(1)} ac`;
-        }
-        opt.textContent = label;
+        opt.textContent = p.name;
         sel.appendChild(opt);
     });
     sel.disabled = false;
@@ -323,7 +327,7 @@ function syncSidebarToPlan(plan) {
     const orEl    = document.getElementById("orientationInput");
     const covBtn  = document.getElementById("toggleCoverageBtn");
     const editBtn = document.getElementById("editPointsBtn");
-    if (nameEl) nameEl.value = plan.name;
+    if (nameEl) nameEl.value = plan.baseName || plan.name;
     if (spEl)   spEl.value   = plan.spacing;
     if (orEl)   orEl.value   = plan.orientation;
     if (covBtn) covBtn.textContent = plan.showCoverage ? "Hide Coverage Blob" : "Show Coverage Blob";
@@ -383,7 +387,8 @@ function createPlanFromLayer(layer) {
 
     const id   = nextId++;
     const colour = planColour(id);
-    const name = `Plan ${id}`;
+    const baseName = `Plan ${id}`;
+    const name = baseName;
 
     // Recreate the polygon in boundaryPane (z 350) so path lines (overlayPane z 400) render above it
     const latlngsOrig = layer.getLatLngs();
@@ -406,7 +411,7 @@ function createPlanFromLayer(layer) {
     }
 
     const plan = {
-        id, name, colour,
+        id, name, baseName, colour,
         extentLayer: layer,
         pathLayer: null,
         startMarker,
@@ -803,7 +808,7 @@ async function importKMZ(file) {
 
         const plan    = createPlanFromLayer(extentLayer);
         const pmName  = pm.querySelector("name")?.textContent?.trim();
-        if (pmName) { plan.name = pmName; refreshSelect(); setActive(plan.id); }
+        if (pmName) { plan.baseName = pmName; refreshSelect(); setActive(plan.id); }
 
         plan.pathFeature = pathFeature;
         drawPath(plan);
@@ -1096,7 +1101,7 @@ function initControls() {
         if (!plan) return;
         const name = $("planNameInput").value.trim();
         if (!name) { alert("Enter a plan name."); return; }
-        plan.name = name;
+        plan.baseName = name;
         refreshSelect();
         setActive(plan.id);
         saveState();
@@ -1384,6 +1389,7 @@ function saveState() {
             plans: plans.map(p => ({
                 id:          p.id,
                 name:        p.name,
+                baseName:    p.baseName || p.name,
                 colour:      p.colour,
                 spacing:     p.spacing,
                 orientation: p.orientation,
@@ -1423,6 +1429,7 @@ function loadState() {
         const plan = {
             id:           s.id,
             name:         s.name,
+            baseName:     s.baseName || s.name,
             colour:       s.colour,
             extentLayer:  layer,
             pathLayer:    null,
