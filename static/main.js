@@ -327,7 +327,7 @@ function syncSidebarToPlan(plan) {
     const orEl    = document.getElementById("orientationInput");
     const covBtn  = document.getElementById("toggleCoverageBtn");
     const editBtn = document.getElementById("editPointsBtn");
-    if (nameEl) nameEl.value = plan.baseName || plan.name;
+    if (nameEl) nameEl.value = plan.name;
     if (spEl)   spEl.value   = plan.spacing;
     if (orEl)   orEl.value   = plan.orientation;
     if (covBtn) covBtn.textContent = plan.showCoverage ? "Hide Coverage Blob" : "Show Coverage Blob";
@@ -1101,7 +1101,7 @@ function initControls() {
         if (!plan) return;
         const name = $("planNameInput").value.trim();
         if (!name) { alert("Enter a plan name."); return; }
-        plan.baseName = name;
+        plan.baseName = name.replace(/\s*—\s*[\d.]+\s*km\s*·\s*[\d.]+\s*ac$/, "").trim();
         refreshSelect();
         setActive(plan.id);
         saveState();
