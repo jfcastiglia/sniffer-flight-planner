@@ -296,7 +296,20 @@ function refreshSelect() {
     plans.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p.id;
-        opt.textContent = p.name;
+        let label = p.name;
+        if (p.pathFeature) {
+            const km = pathLengthKm(p.pathFeature.geometry.coordinates);
+            label += ` — ${km.toFixed(2)} km`;
+        }
+        if (p.extentLayer) {
+            const ring = p.extentLayer.getLatLngs()[0];
+            const polyRing = ring.map(pt => [pt.lng, pt.lat]);
+            if (polyRing[0][0] !== polyRing[polyRing.length-1][0] || polyRing[0][1] !== polyRing[polyRing.length-1][1]) polyRing.push(polyRing[0]);
+            const areaM2 = turf.area(turf.polygon([polyRing]));
+            const acres = areaM2 / 4046.856;
+            label += ` · ${acres.toFixed(1)} ac`;
+        }
+        opt.textContent = label;
         sel.appendChild(opt);
     });
     sel.disabled = false;
