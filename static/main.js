@@ -828,6 +828,34 @@ async function importKMZ(file) {
     return imported;
 }
 
+// ── XYZ tile overlay ─────────────────────────────────────────────────────────
+
+let customTileLayer = null;
+
+function setTileStatus(msg, isErr = false) {
+    const el = document.getElementById("tileStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = isErr ? "#ff6b6b" : "#aaa";
+}
+
+function loadTileLayer(url) {
+    if (!url) { setTileStatus("Enter a tile URL first.", true); return; }
+    if (customTileLayer) { map.removeLayer(customTileLayer); customTileLayer = null; }
+    try {
+        customTileLayer = L.tileLayer(url, { opacity: 0.9, maxZoom: 22, maxNativeZoom: 21 }).addTo(map);
+        customTileLayer.on("tileerror", () => setTileStatus("Tile load error — check the URL and that your local server is running.", true));
+        setTileStatus("Tile layer loaded.");
+    } catch (e) {
+        setTileStatus("Failed to load tile layer.", true);
+    }
+}
+
+function clearTileLayer() {
+    if (customTileLayer) { map.removeLayer(customTileLayer); customTileLayer = null; }
+    setTileStatus("");
+}
+
 // ── GeoTIFF overlay ───────────────────────────────────────────────────────────
 
 let geotiffLayer = null;
@@ -1088,6 +1116,14 @@ function initControls() {
     $("clearGeotiffBtn").addEventListener("click", () => {
         clearGeotiff();
         $("geotiffFile").value = "";
+    });
+
+    $("loadTileBtn").addEventListener("click", () => {
+        loadTileLayer($("tileUrlInput").value.trim());
+    });
+    $("clearTileBtn").addEventListener("click", () => {
+        clearTileLayer();
+        $("tileUrlInput").value = "";
     });
 
     // Work area

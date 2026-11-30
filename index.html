@@ -50,6 +50,14 @@
                 <button id="clearGeotiffBtn" style="flex:0 0 56px;font-size:10px">Clear</button>
             </div>
             <div class="info-line" id="geotiffStatus"></div>
+
+            <label for="tileUrlInput" style="margin-top:10px">XYZ tile layer URL (optional)</label>
+            <input type="text" id="tileUrlInput" placeholder="http://localhost:8080/{z}/{x}/{y}.png">
+            <div class="row mt">
+                <button id="loadTileBtn">Load Tiles</button>
+                <button id="clearTileBtn" style="flex:0 0 56px;font-size:10px">Clear</button>
+            </div>
+            <div class="info-line" id="tileStatus"></div>
         </div>
 
         <!-- Flight Plans -->
