@@ -848,9 +848,25 @@ function loadTileLayer(url) {
         customTileLayer.on("tileload", () => { loadedOnce = true; setTileStatus("Tile layer loaded."); });
         customTileLayer.on("tileerror", () => { if (!loadedOnce) setTileStatus("Tile load error — check the URL and that your server is running.", true); });
         setTileStatus("Loading…");
+        zoomToTileLayer(url);
     } catch (e) {
         setTileStatus("Failed to load tile layer.", true);
     }
+}
+
+async function zoomToTileLayer(tileUrl) {
+    try {
+        const cogUrl = new URL(tileUrl).searchParams.get("url");
+        if (!cogUrl) return;
+        const infoUrl = `https://tiles.sniffertools.dev/tiles/info?url=${encodeURIComponent(cogUrl)}`;
+        const res = await fetch(infoUrl);
+        if (!res.ok) return;
+        const info = await res.json();
+        const b = info.bounds;
+        if (b && b.length === 4) {
+            map.fitBounds([[b[1], b[0]], [b[3], b[2]]]);
+        }
+    } catch (_) {}
 }
 
 function clearTileLayer() {
