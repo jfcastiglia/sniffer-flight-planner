@@ -844,8 +844,10 @@ function loadTileLayer(url) {
     if (customTileLayer) { map.removeLayer(customTileLayer); customTileLayer = null; }
     try {
         customTileLayer = L.tileLayer(url, { opacity: 0.9, maxZoom: 22, maxNativeZoom: 21 }).addTo(map);
-        customTileLayer.on("tileerror", () => setTileStatus("Tile load error — check the URL and that your local server is running.", true));
-        setTileStatus("Tile layer loaded.");
+        let loadedOnce = false;
+        customTileLayer.on("tileload", () => { loadedOnce = true; setTileStatus("Tile layer loaded."); });
+        customTileLayer.on("tileerror", () => { if (!loadedOnce) setTileStatus("Tile load error — check the URL and that your server is running.", true); });
+        setTileStatus("Loading…");
     } catch (e) {
         setTileStatus("Failed to load tile layer.", true);
     }
