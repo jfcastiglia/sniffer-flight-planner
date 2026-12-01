@@ -16,7 +16,7 @@ import os
 import paramiko
 
 # ── Pi connection defaults (edit these or change them in the UI) ──────────────
-PI_HOST     = "192.168.0.216"
+PI_HOST     = "100.98.137.78"   # Tailscale IP — works on any network
 PI_USER     = "sniffertools"
 PI_PASS     = ""               # enter in the UI — do not hard-code here
 UPLOAD_DIR  = "/home/sniffertools/uploads"
