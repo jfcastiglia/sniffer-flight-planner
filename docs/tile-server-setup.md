@@ -43,12 +43,31 @@ from titiler.core.factory import TilerFactory
 from titiler.core.errors import DEFAULT_STATUS_CODES, add_exception_handlers
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pathlib import Path
+
+IMAGERY_DIR = Path.home() / "imagery"
+TILE_BASE = "https://tiles.sniffertools.dev"
 
 app = FastAPI(title="Sniffer Tools Tile Server")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
 cog = TilerFactory()
 app.include_router(cog.router, prefix="/tiles", tags=["Cloud Optimized GeoTIFF"])
 add_exception_handlers(app, DEFAULT_STATUS_CODES)
+
+@app.get("/imagery")
+def list_imagery():
+    if not IMAGERY_DIR.exists():
+        return []
+    files = sorted(IMAGERY_DIR.glob("*.tif")) + sorted(IMAGERY_DIR.glob("*.tiff"))
+    return [
+        {
+            "name": f.stem,
+            "filename": f.name,
+            "tile_url": f"{TILE_BASE}/tiles/tiles/WebMercatorQuad/{{z}}/{{x}}/{{y}}.png?url=file://{f}"
+        }
+        for f in files
+    ]
 ```
 
 **Virtual env:** `/home/sniffertools/titiler-env/`
@@ -77,8 +96,21 @@ WantedBy=multi-user.target
 
 **Tile URL format for a COG file:**
 ```
-https://tiles.sniffertools.dev/tiles/tiles/{z}/{x}/{y}.png?url=file:///home/sniffertools/imagery/filename.tif
+https://tiles.sniffertools.dev/tiles/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=file:///home/sniffertools/imagery/filename.tif
 ```
+
+> **Note:** The route structure is `prefix(/tiles) + route(/tiles/WebMercatorQuad/{z}/{x}/{y})` — the double `/tiles/tiles/` is correct. The `WebMercatorQuad` tile matrix set is required.
+
+**Info endpoint (returns bounds, CRS, etc.):**
+```
+https://tiles.sniffertools.dev/tiles/info?url=file:///home/sniffertools/imagery/filename.tif
+```
+
+**Imagery listing endpoint:**
+```
+https://tiles.sniffertools.dev/imagery
+```
+Returns JSON array of `{name, filename, tile_url}` for all `.tif` files in `~/imagery/`.
 
 ---
 
@@ -129,34 +161,32 @@ sudo journalctl -u titiler -f          # live logs
 
 **Why COG:** Standard GeoTIFF requires reading the whole file. COG has an internal tiled structure so TiTiler can fetch only the viewport tiles via HTTP range requests.
 
-**Source file (to convert):**
-```
-/Users/james/Downloads/Chiquita_Canyon_Landfill_Jan_28_2026_GeoTIFF_WGS_84.tiff
-```
-- Format: BigTIFF (>4GB variant)
-- Expected size: ~5.6 GB
-- Status: Re-downloading (was truncated at ~3.37GB)
-
-**COG conversion command (run on Mac after download completes):**
+**Converting a GeoTIFF to COG (run on Mac using QGIS's bundled GDAL):**
 ```bash
-/Applications/QGIS.app/Contents/MacOS/gdal_translate -of COG -co COMPRESS=DEFLATE \
-  "/Users/james/Downloads/Chiquita_Canyon_Landfill_Jan_28_2026_GeoTIFF_WGS_84.tiff" \
-  "/Users/james/Downloads/Chiquita_Canyon_Landfill_COG.tif"
+/Applications/QGIS.app/Contents/MacOS/gdal_translate -of COG -co COMPRESS=DEFLATE -co BIGTIFF=YES \
+  "/path/to/input.tiff" \
+  "/path/to/output_COG.tif"
 ```
 
-**Copy COG to Pi after conversion:**
+> **Note:** Use `-co BIGTIFF=YES` if the source or output file is larger than 4GB. QGIS's GDAL is at `/Applications/QGIS.app/Contents/MacOS/gdal_translate` — Homebrew GDAL no longer supports Intel Mac.
+
+**Copy COG to Pi:**
 ```bash
-scp "/Users/james/Downloads/Chiquita_Canyon_Landfill_COG.tif" \
-    sniffertools@192.168.0.216:/home/sniffertools/imagery/
+scp "/path/to/output_COG.tif" sniffertools@192.168.0.216:/home/sniffertools/imagery/
 ```
+
+**Imagery on Pi (confirmed working):**
+- `Chiquita_Canyon_Landfill_COG.tif` — Jan 28, 2026 orthomosaic, Chiquita Canyon Landfill
 
 ---
 
 ## Flight Planner Integration
 
-The XYZ tile layer URL input in the flight planner sidebar accepts TiTiler tile URLs. Once a COG is on the Pi, paste the tile URL into the field and click **Load Tiles**.
+The imagery picker dropdown in the sidebar automatically fetches available datasets from `tiles.sniffertools.dev/imagery` on page load. Selecting a dataset and clicking **Load** tiles the imagery on the map and auto-zooms to its extent.
 
-**Next step:** Build an imagery picker UI that lists available datasets from the Pi automatically (query a `/imagery` endpoint, populate a dropdown, auto-fill the tile URL).
+The **Custom URL** section (collapsed by default) accepts any XYZ tile URL for manual entry.
+
+The flight planner fetches COG bounds from the TiTiler `/tiles/info` endpoint to auto-zoom after loading.
 
 ---
 
