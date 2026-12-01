@@ -856,6 +856,33 @@ function clearTileLayer() {
     setTileStatus("");
 }
 
+// ── Imagery picker ────────────────────────────────────────────────────────────
+
+const IMAGERY_API = "https://tiles.sniffertools.dev/imagery";
+
+async function fetchImagery() {
+    const sel = document.getElementById("imagerySelect");
+    if (!sel) return;
+    setTileStatus("Loading imagery list…");
+    try {
+        const res = await fetch(IMAGERY_API);
+        if (!res.ok) throw new Error(res.status);
+        const items = await res.json();
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">— select imagery —</option>';
+        items.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.tile_url;
+            opt.textContent = item.name;
+            sel.appendChild(opt);
+        });
+        if (prev) sel.value = prev;
+        setTileStatus(items.length ? "" : "No imagery found on server.");
+    } catch (e) {
+        setTileStatus("Could not reach tile server.", true);
+    }
+}
+
 // ── GeoTIFF overlay ───────────────────────────────────────────────────────────
 
 let geotiffLayer = null;
@@ -1118,12 +1145,23 @@ function initControls() {
         $("geotiffFile").value = "";
     });
 
+    // Imagery picker
+    fetchImagery();
+    $("refreshImageryBtn").addEventListener("click", () => fetchImagery());
+    $("loadImageryBtn").addEventListener("click", () => {
+        const url = $("imagerySelect").value;
+        if (!url) { setTileStatus("Select an imagery layer first.", true); return; }
+        loadTileLayer(url);
+    });
+
+    // Custom tile URL (inside <details>)
     $("loadTileBtn").addEventListener("click", () => {
         loadTileLayer($("tileUrlInput").value.trim());
     });
     $("clearTileBtn").addEventListener("click", () => {
         clearTileLayer();
         $("tileUrlInput").value = "";
+        $("imagerySelect").value = "";
     });
 
     // Work area

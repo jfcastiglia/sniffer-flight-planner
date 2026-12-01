@@ -51,12 +51,22 @@
             </div>
             <div class="info-line" id="geotiffStatus"></div>
 
-            <label for="tileUrlInput" style="margin-top:10px">XYZ tile layer URL (optional)</label>
-            <input type="text" id="tileUrlInput" placeholder="http://localhost:8080/{z}/{x}/{y}.png">
+            <label style="margin-top:10px">Imagery layer</label>
             <div class="row mt">
-                <button id="loadTileBtn">Load Tiles</button>
+                <select id="imagerySelect" style="flex:1">
+                    <option value="">— select imagery —</option>
+                </select>
+                <button id="refreshImageryBtn" title="Refresh list" style="flex:0 0 32px;font-size:13px">↺</button>
+            </div>
+            <div class="row mt">
+                <button id="loadImageryBtn" class="btn-primary" style="flex:1">Load</button>
                 <button id="clearTileBtn" style="flex:0 0 56px;font-size:10px">Clear</button>
             </div>
+            <details style="margin-top:6px">
+                <summary style="font-size:10px;color:#888;cursor:pointer">Custom URL</summary>
+                <input type="text" id="tileUrlInput" placeholder="https://{server}/{z}/{x}/{y}.png" style="margin-top:4px">
+                <button id="loadTileBtn" style="margin-top:4px;width:100%">Load Custom URL</button>
+            </details>
             <div class="info-line" id="tileStatus"></div>
         </div>
 
