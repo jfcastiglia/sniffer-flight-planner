@@ -14,6 +14,7 @@ This documents the tile server pipeline built to serve large GeoTIFF imagery to 
 |------|-------|
 | Hostname | `sniffertools` |
 | Local IP | `192.168.0.216` |
+| Tailscale IP | `100.98.137.78` (works from any network) |
 | Username | `sniffertools` |
 | Password | `sniffer` |
 | OS | Raspberry Pi OS (Debian 13 Trixie, aarch64) |
