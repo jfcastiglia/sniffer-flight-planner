@@ -1,5 +1,5 @@
 """
-Sniffer Tools — Imagery Manager
+Sniffer Tools — Imagery Manager v1.1
 Uploads, converts and manages GeoTIFF imagery on the Raspberry Pi tile server.
 
 Requirements:
