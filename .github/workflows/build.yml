@@ -1,0 +1,84 @@
+name: Build Imagery Manager
+
+on:
+  push:
+    paths:
+      - 'tools/imagery_uploader.py'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install paramiko pyinstaller
+
+      - name: Build .exe
+        run: |
+          cd tools
+          pyinstaller --onefile --windowed --name "SnifferImageryManager" imagery_uploader.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnifferImageryManager-Windows
+          path: tools/dist/SnifferImageryManager.exe
+
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install paramiko pyinstaller
+
+      - name: Build .app
+        run: |
+          cd tools
+          pyinstaller -y --onefile --windowed --name "SnifferImageryManager" imagery_uploader.py
+
+      - name: Zip .app
+        run: |
+          cd tools/dist
+          zip -r SnifferImageryManager-Mac.zip SnifferImageryManager.app
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnifferImageryManager-Mac
+          path: tools/dist/SnifferImageryManager-Mac.zip
+
+  release:
+    needs: [build-windows, build-mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: imagery-manager-latest
+          name: Imagery Manager (latest)
+          body: |
+            Auto-built from the latest `tools/imagery_uploader.py`.
+
+            **Windows:** Download `SnifferImageryManager.exe` — no Python needed.
+            **Mac:** Download `SnifferImageryManager-Mac.zip`, unzip, and open the `.app`.
+          files: |
+            artifacts/SnifferImageryManager-Windows/SnifferImageryManager.exe
+            artifacts/SnifferImageryManager-Mac/SnifferImageryManager-Mac.zip
+          make_latest: true
