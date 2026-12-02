@@ -187,7 +187,8 @@ class UploaderApp(tk.Tk):
     def _fetch_imagery_list(self):
         try:
             url = f"{TILE_API}/imagery"
-            with urllib.request.urlopen(url, timeout=10) as r:
+            req = urllib.request.Request(url, headers={"User-Agent": "SnifferImageryManager/1.0"})
+            with urllib.request.urlopen(req, timeout=10) as r:
                 data = json.loads(r.read())
             self.after(0, self._populate_table, data)
         except Exception as e:
@@ -222,7 +223,8 @@ class UploaderApp(tk.Tk):
     def _do_delete(self, filename):
         try:
             url = f"{TILE_API}/imagery/{urllib.parse.quote(filename)}"
-            req = urllib.request.Request(url, method="DELETE")
+            req = urllib.request.Request(url, method="DELETE",
+                                         headers={"User-Agent": "SnifferImageryManager/1.0"})
             with urllib.request.urlopen(req, timeout=10):
                 pass
             self.after(0, self._manage_status.config,
