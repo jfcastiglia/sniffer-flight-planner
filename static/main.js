@@ -846,7 +846,11 @@ function loadTileLayer(url) {
         customTileLayer = L.tileLayer(url, { opacity: 0.9, maxZoom: 22, maxNativeZoom: 21 }).addTo(map);
         let loadedOnce = false;
         customTileLayer.on("tileload", () => { loadedOnce = true; setTileStatus("Tile layer loaded."); });
-        customTileLayer.on("tileerror", () => { if (!loadedOnce) setTileStatus("Tile load error — check the URL and that your server is running.", true); });
+        customTileLayer.on("tileerror", () => {
+            if (!loadedOnce) {
+                setTimeout(() => { if (!loadedOnce) setTileStatus("Tile load error — check the URL and that your server is running.", true); }, 3000);
+            }
+        });
         setTileStatus("Loading…");
         zoomToTileLayer(url);
     } catch (e) {
