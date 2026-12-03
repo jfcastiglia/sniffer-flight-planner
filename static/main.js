@@ -978,6 +978,59 @@ async function loadWorkAreaFromFieldUploader(config) {
     }
 }
 
+function setWorkAreaStatus(msg, isErr = false) {
+    const el = document.getElementById("workAreaStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = isErr ? "#ff6b6b" : "#aaa";
+}
+
+function readFileAsText(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsText(file);
+    });
+}
+
+async function loadWorkAreaFiles(files) {
+    if (!files.length) return;
+    const allFeatures = [];
+    let fieldUploaderCount = 0;
+
+    for (const file of files) {
+        try {
+            const text = await readFileAsText(file);
+            const data = JSON.parse(text);
+            if (data["List of Layers and types"]) {
+                fieldUploaderCount++;
+                await loadWorkAreaFromFieldUploader(data);
+                return; // field uploader handled separately
+            }
+            const features = data.type === "FeatureCollection" ? data.features
+                           : data.type === "Feature"            ? [data]
+                           : [];
+            allFeatures.push(...features);
+        } catch {
+            setWorkAreaStatus(`Could not parse ${file.name}`, true);
+            return;
+        }
+    }
+
+    if (!allFeatures.length) {
+        setWorkAreaStatus("No features found in selected files.", true);
+        return;
+    }
+
+    const merged = { type: "FeatureCollection", features: allFeatures };
+    applyWorkAreaGeoJSON(merged);
+    const msg = files.length > 1
+        ? `Loaded ${files.length} files — ${allFeatures.length} features merged`
+        : `Loaded ${allFeatures.length} feature${allFeatures.length !== 1 ? "s" : ""}`;
+    setWorkAreaStatus(msg);
+}
+
 function loadWorkArea(file) {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -1188,9 +1241,9 @@ function initControls() {
 
     // Work area
     $("loadWorkAreaBtn").addEventListener("click", () => {
-        const f = $("workAreaFile").files[0];
-        if (!f) { alert("Select a GeoJSON file first."); return; }
-        loadWorkArea(f);
+        const files = Array.from($("workAreaFile").files);
+        if (!files.length) { alert("Select one or more GeoJSON files first."); return; }
+        loadWorkAreaFiles(files).catch(console.error);
     });
 
     // Plan select
