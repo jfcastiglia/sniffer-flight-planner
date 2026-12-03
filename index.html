@@ -41,7 +41,10 @@
             <div class="section-title">Work Area</div>
             <label for="workAreaFile">GeoJSON or field uploader config (optional)</label>
             <input type="file" id="workAreaFile" accept=".geojson,.json" multiple>
-            <button class="btn-primary mt" id="loadWorkAreaBtn">Load Work Area</button>
+            <div class="row mt">
+                <button class="btn-primary" id="loadWorkAreaBtn" style="flex:1">Load Work Area</button>
+                <button id="clearWorkAreaBtn" style="flex:0 0 56px;font-size:10px">Clear</button>
+            </div>
             <div class="info-line" id="workAreaStatus"></div>
 
             <label for="geotiffFile" style="margin-top:10px">GeoTIFF overlay (optional)</label>

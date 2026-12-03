@@ -1245,6 +1245,11 @@ function initControls() {
         if (!files.length) { alert("Select one or more GeoJSON files first."); return; }
         loadWorkAreaFiles(files).catch(console.error);
     });
+    $("clearWorkAreaBtn").addEventListener("click", () => {
+        if (workAreaLayer) { map.removeLayer(workAreaLayer); workAreaLayer = null; }
+        $("workAreaFile").value = "";
+        setWorkAreaStatus("");
+    });
 
     // Plan select
     $("planSelect").addEventListener("change", e => {
