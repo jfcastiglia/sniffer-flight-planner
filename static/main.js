@@ -994,40 +994,62 @@ function readFileAsText(file) {
     });
 }
 
+const WORK_AREA_PALETTE = [
+    "#00e87a", "#e05252", "#4aaee0", "#e09a30", "#c45be0",
+    "#5bc45b", "#e05296", "#f0d040", "#40c8f0", "#f07840"
+];
+let workAreaLayers = [];
+
+function randomWorkAreaColor(index) {
+    return WORK_AREA_PALETTE[index % WORK_AREA_PALETTE.length];
+}
+
 async function loadWorkAreaFiles(files) {
     if (!files.length) return;
-    const allFeatures = [];
-    let fieldUploaderCount = 0;
 
-    for (const file of files) {
+    // Clear existing layers
+    workAreaLayers.forEach(l => map.removeLayer(l));
+    workAreaLayers = [];
+    if (workAreaLayer) { map.removeLayer(workAreaLayer); workAreaLayer = null; }
+
+    const bounds = L.latLngBounds();
+    let totalFeatures = 0;
+
+    for (let i = 0; i < files.length; i++) {
+        const file = files[i];
         try {
             const text = await readFileAsText(file);
             const data = JSON.parse(text);
             if (data["List of Layers and types"]) {
-                fieldUploaderCount++;
                 await loadWorkAreaFromFieldUploader(data);
-                return; // field uploader handled separately
+                return;
             }
             const features = data.type === "FeatureCollection" ? data.features
                            : data.type === "Feature"            ? [data]
                            : [];
-            allFeatures.push(...features);
+            if (!features.length) continue;
+            totalFeatures += features.length;
+            const color = randomWorkAreaColor(i);
+            const layer = L.geoJSON({ type: "FeatureCollection", features }, {
+                style: { color, weight: 2.5, fill: false },
+            }).addTo(map);
+            workAreaLayers.push(layer);
+            bounds.extend(layer.getBounds());
         } catch {
             setWorkAreaStatus(`Could not parse ${file.name}`, true);
             return;
         }
     }
 
-    if (!allFeatures.length) {
+    if (!totalFeatures) {
         setWorkAreaStatus("No features found in selected files.", true);
         return;
     }
 
-    const merged = { type: "FeatureCollection", features: allFeatures };
-    applyWorkAreaGeoJSON(merged);
+    if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] });
     const msg = files.length > 1
-        ? `Loaded ${files.length} files — ${allFeatures.length} features merged`
-        : `Loaded ${allFeatures.length} feature${allFeatures.length !== 1 ? "s" : ""}`;
+        ? `Loaded ${files.length} files — ${totalFeatures} features (each file a different color)`
+        : `Loaded ${totalFeatures} feature${totalFeatures !== 1 ? "s" : ""}`;
     setWorkAreaStatus(msg);
 }
 
@@ -1247,6 +1269,8 @@ function initControls() {
     });
     $("clearWorkAreaBtn").addEventListener("click", () => {
         if (workAreaLayer) { map.removeLayer(workAreaLayer); workAreaLayer = null; }
+        workAreaLayers.forEach(l => map.removeLayer(l));
+        workAreaLayers = [];
         $("workAreaFile").value = "";
         setWorkAreaStatus("");
     });
